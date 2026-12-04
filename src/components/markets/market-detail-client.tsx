@@ -218,15 +218,17 @@ export function MarketDetailClient({
           </div>
           <div className="rounded-2xl border border-[#DCE5D5] bg-[#F5F8EF]/40 p-4 space-y-1.5 text-xs text-[#5E5E61]">
             <h3 className="font-semibold text-sm text-[#101410]">Contract Metadata</h3>
-            <p>
+            <p suppressHydrationWarning>
               Expiration:{" "}
               {market.expirationDate
-                ? new Date(market.expirationDate).toLocaleString()
+                ? `${market.expirationDate.replace("T", " ").slice(0, 16)} UTC`
                 : "Unspecified"}
             </p>
-            <p>
+            <p suppressHydrationWarning>
               Last synced:{" "}
-              {market.fetchedAt ? new Date(market.fetchedAt).toLocaleString() : "N/A"}
+              {market.fetchedAt
+                ? `${market.fetchedAt.replace("T", " ").slice(0, 16)} UTC`
+                : "N/A"}
             </p>
             {market.sourceUrl && (
               <a

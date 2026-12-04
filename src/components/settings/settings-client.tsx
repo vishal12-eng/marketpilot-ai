@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { AuthUser } from "@/types/domain";
 
@@ -185,9 +186,12 @@ export function SettingsClient({
               </button>
             )}
             {verifyUrl && (
-              <a href={verifyUrl} className="ml-2 underline text-[#08482D]">
-                Complete verification
-              </a>
+              <Link
+                href={verifyUrl}
+                className="ml-2 inline-flex items-center rounded-full bg-[#DAE7C7] px-3 py-1 text-xs font-semibold text-[#08482D] hover:bg-[#08482D] hover:text-white transition-colors"
+              >
+                Complete verification →
+              </Link>
             )}
           </div>
 

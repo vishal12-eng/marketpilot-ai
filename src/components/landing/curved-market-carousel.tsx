@@ -218,30 +218,30 @@ export function CurvedMarketCarousel({ cards }: CurvedMarketCarouselProps) {
               </div>
 
               {/* Prices + AI indicator */}
-              <div className="space-y-2">
-                <div className="grid grid-cols-2 gap-1.5 text-[11px]">
-                  <div className="rounded-lg bg-[#EDF3E5] px-2 py-1 flex items-center justify-between">
+              <div className="space-y-1.5">
+                <div className="grid grid-cols-2 gap-1.5 text-[10.5px]">
+                  <div className="rounded-lg bg-[#EDF3E5] px-2 py-1 flex items-center justify-between gap-1">
                     <span className="font-medium text-[#08482D]">YES</span>
-                    <span className="font-semibold text-[#101410]">
+                    <span className="font-semibold text-[#101410] tabular-nums">
                       {Math.round(card.yesPrice * 100)}¢
                     </span>
                   </div>
-                  <div className="rounded-lg bg-[#F5F8EF] border border-[#DCE5D5] px-2 py-1 flex items-center justify-between">
+                  <div className="rounded-lg bg-[#F5F8EF] border border-[#DCE5D5] px-2 py-1 flex items-center justify-between gap-1">
                     <span className="font-medium text-[#5E5E61]">NO</span>
-                    <span className="font-semibold text-[#101410]">
+                    <span className="font-semibold text-[#101410] tabular-nums">
                       {Math.round(card.noPrice * 100)}¢
                     </span>
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between gap-1 text-[10px]">
+                <div className="flex items-center justify-between gap-1.5 text-[9.5px] leading-tight">
                   <span
-                    className={`inline-flex items-center gap-1 font-medium ${
+                    className={`inline-flex items-center gap-1 font-medium whitespace-nowrap truncate ${
                       isReady ? "text-[#2D8A57]" : "text-[#D59B39]"
                     }`}
                   >
                     <span
-                      className={`h-1.5 w-1.5 rounded-full ${
+                      className={`h-1.5 w-1.5 shrink-0 rounded-full ${
                         isReady ? "bg-[#2D8A57]" : "bg-[#D59B39]"
                       }`}
                     />
@@ -252,7 +252,7 @@ export function CurvedMarketCarousel({ cards }: CurvedMarketCarouselProps) {
                     onClick={(e) => {
                       if (didDragRef.current) e.preventDefault();
                     }}
-                    className="font-medium text-[#08482D] hover:underline"
+                    className="shrink-0 whitespace-nowrap font-medium text-[#08482D] hover:underline"
                   >
                     {card.status}
                   </Link>

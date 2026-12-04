@@ -214,8 +214,8 @@ export function HistoryClient({
                 <p className="mt-2 font-display text-sm font-bold text-[#101410]">
                   {item.marketTitle}
                 </p>
-                <p className="mt-1 text-[11px] text-[#5E5E61]">
-                  {item.platform} • {new Date(item.createdAt).toLocaleString()}
+                <p className="mt-1 text-[11px] text-[#5E5E61]" suppressHydrationWarning>
+                  {item.platform} • {item.createdAt.replace("T", " ").slice(0, 16)} UTC
                 </p>
               </div>
             ))}

@@ -275,10 +275,10 @@ export function MarketExplorerClient({
                   </div>
 
                   <div className="flex items-center justify-between text-[11px] text-[#5E5E61]">
-                    <span>
+                    <span suppressHydrationWarning>
                       Synced:{" "}
                       {m.fetchedAt
-                        ? new Date(m.fetchedAt).toLocaleTimeString()
+                        ? `${m.fetchedAt.replace("T", " ").slice(11, 16)} UTC`
                         : "Stored"}
                     </span>
                     <Link

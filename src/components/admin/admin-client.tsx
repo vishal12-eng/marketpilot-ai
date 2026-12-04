@@ -242,8 +242,8 @@ export function AdminClient({
                 <span className="font-semibold text-[#08482D]">
                   {String(log.action)}
                 </span>
-                <span className="text-[#5E5E61]">
-                  {new Date(String(log.created_at)).toLocaleString()}
+                <span className="text-[#5E5E61]" suppressHydrationWarning>
+                  {String(log.created_at).replace("T", " ").slice(0, 19)} UTC
                 </span>
               </div>
             ))}

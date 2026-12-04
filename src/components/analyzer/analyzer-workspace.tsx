@@ -217,6 +217,7 @@ export function AnalyzerWorkspace({
       if (!res.ok) {
         if (data.code === "AI_PROVIDER_UNCONFIGURED") {
           setAiNotice(data.error);
+          setError(data.error);
         } else {
           setError(data.error || "Analysis failed.");
         }
@@ -550,13 +551,20 @@ export function AnalyzerWorkspace({
           </div>
         </div>
 
-        <button
-          type="submit"
-          disabled={running || !marketTitle.trim()}
-          className="w-full sm:w-auto rounded-full bg-[#08482D] px-8 py-3.5 text-sm font-semibold text-white hover:bg-[#063822] disabled:opacity-60 transition-colors"
-        >
-          {running ? "Running 7-Stage AI Research Pipeline..." : "Generate Explainable Assessment"}
-        </button>
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="submit"
+            disabled={running || !marketTitle.trim()}
+            className="w-full sm:w-auto rounded-full bg-[#08482D] px-8 py-3.5 text-sm font-semibold text-white hover:bg-[#063822] disabled:opacity-60 transition-colors"
+          >
+            {running ? "Running 7-Stage AI Research Pipeline..." : "Generate Explainable Assessment"}
+          </button>
+          {!marketTitle.trim() && (
+            <span className="text-xs text-[#5E5E61]">
+              Enter a Market Title (or extract one via Gemini Vision) to enable analysis.
+            </span>
+          )}
+        </div>
       </form>
 
       {/* Rendered 7-Stage Report */}
