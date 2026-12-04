@@ -1,0 +1,184 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-bg: #F5F8EF;
+  --color-surface: #FFFFFF;
+  --color-surface-soft: #EDF3E5;
+  --color-mint-badge: #DAE7C7;
+  --color-forest: #08482D;
+  --color-ink: #101410;
+  --color-dashboard-ink: #172019;
+  --color-secondary: #5E5E61;
+  --color-border: #DCE5D5;
+  --color-success: #2D8A57;
+  --color-warning: #D59B39;
+  --color-danger: #C75C55;
+  --font-display: var(--font-inter-tight), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-hand: var(--font-caveat), cursive;
+}
+
+@layer base {
+  :root {
+    --mp-bg: #F5F8EF;
+    --mp-forest: #08482D;
+    --mp-mint-badge: #DAE7C7;
+    --mp-ink: #101410;
+    --mp-secondary: #5E5E61;
+    --mp-white: #FFFFFF;
+    --mp-surface-soft: #EDF3E5;
+    --mp-border: #DCE5D5;
+    --mp-dashboard-ink: #172019;
+    --mp-success: #2D8A57;
+    --mp-warning: #D59B39;
+    --mp-danger: #C75C55;
+    color-scheme: light;
+  }
+
+  * {
+    border-color: var(--mp-border);
+  }
+
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--mp-bg);
+    color: var(--mp-ink);
+  }
+
+  body {
+    background-color: var(--mp-bg);
+    color: var(--mp-ink);
+    font-family: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
+  }
+}
+
+.font-display {
+  font-family: var(--font-inter-tight), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+}
+
+.font-hand {
+  font-family: var(--font-caveat), cursive;
+}
+
+/* Landing Entrance Animations */
+@keyframes mpDropIn {
+  from {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes mpBadgePop {
+  0% {
+    opacity: 0;
+    transform: scale(0.88) translateY(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes mpRiseBlur {
+  from {
+    opacity: 0;
+    filter: blur(8px);
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateY(0);
+  }
+}
+
+@keyframes mpFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes mpScaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes mpDrawStroke {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.anim-nav-drop {
+  animation: mpDropIn 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.anim-badge-pop {
+  animation: mpBadgePop 480ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both;
+}
+
+.anim-headline-rise {
+  animation: mpRiseBlur 680ms cubic-bezier(0.22, 1, 0.36, 1) 200ms both;
+}
+
+.anim-subline-fade {
+  animation: mpFadeIn 540ms cubic-bezier(0.22, 1, 0.36, 1) 340ms both;
+}
+
+.anim-carousel-rise {
+  animation: mpFadeIn 650ms cubic-bezier(0.22, 1, 0.36, 1) 420ms both;
+}
+
+.anim-cta-scale {
+  animation: mpScaleIn 480ms cubic-bezier(0.22, 1, 0.36, 1) 520ms both;
+}
+
+.anim-svg-draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: mpDrawStroke 850ms cubic-bezier(0.22, 1, 0.36, 1) 700ms forwards;
+}
+
+.anim-note-fade {
+  animation: mpFadeIn 520ms cubic-bezier(0.22, 1, 0.36, 1) 920ms both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-nav-drop,
+  .anim-badge-pop,
+  .anim-headline-rise,
+  .anim-subline-fade,
+  .anim-carousel-rise,
+  .anim-cta-scale,
+  .anim-note-fade {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+  }
+  .anim-svg-draw {
+    animation: none !important;
+    stroke-dashoffset: 0 !important;
+  }
+}

@@ -1,0 +1,37 @@
+import { NextResponse } from "next/server";
+import { getCurrentUser } from "@/lib/auth/session";
+import { logAuditEvent, saveOnboarding } from "@/lib/db/auth-repo";
+import { onboardingSchema } from "@/lib/validation/schemas";
+
+export async function POST(request: Request) {
+  const user = await getCurrentUser();
+  if (!user) {
+    return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+  }
+
+  try {
+    const body = await request.json();
+    const parsed = onboardingSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: parsed.error.issues[0]?.message || "Invalid onboarding fields." },
+        { status: 400 }
+      );
+    }
+
+    const updated = await saveOnboarding(user.id, parsed.data);
+    await logAuditEvent({
+      userId: user.id,
+      action: "profile.onboarding_completed",
+      resourceType: "profiles",
+      resourceId: user.id,
+    });
+
+    return NextResponse.json({ ok: true, user: updated });
+  } catch (err) {
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : "Failed to save onboarding." },
+      { status: 400 }
+    );
+  }
+}
