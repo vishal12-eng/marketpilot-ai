@@ -1,11 +1,11 @@
 import { generateText, Output } from "ai";
 import { z } from "zod";
-import { getAiProviderConfig } from "@/lib/env";
+import { getAiProviderConfig, type AiProviderConfig } from "@/lib/env";
 
 export class AiUnconfiguredError extends Error {
   constructor() {
     super(
-      "Gemini / Vercel AI Gateway credentials are not configured on the server. Set GEMINI_API_KEY or AI_GATEWAY_API_KEY (or Vercel OIDC) to run live AI vision and probability analysis."
+      "AI provider credentials are not configured on the server. Set GEMINI_API_KEY, AI_GATEWAY_API_KEY, or OPENAI_API_KEY to run live AI vision and probability analysis."
     );
     this.name = "AiUnconfiguredError";
   }
@@ -18,6 +18,46 @@ function extractJsonBlock(text: string): unknown {
     .replace(/^```\s*/i, "")
     .replace(/\s*```$/, "");
   return JSON.parse(cleaned);
+}
+
+async function callOpenAiCompatible(params: {
+  config: AiProviderConfig;
+  messages: Array<{ role: string; content: unknown }>;
+  temperature: number;
+  jsonMode: boolean;
+  timeoutMs: number;
+}): Promise<{ content: string; tokensUsed: number }> {
+  const res = await fetch(`${params.config.baseUrl}/chat/completions`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${params.config.apiKey}`,
+    },
+    body: JSON.stringify({
+      model: params.config.model,
+      temperature: params.temperature,
+      ...(params.jsonMode ? { response_format: { type: "json_object" } } : {}),
+      messages: params.messages,
+    }),
+    signal: AbortSignal.timeout(params.timeoutMs),
+  });
+
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`AI provider error (${res.status}): ${errText.slice(0, 220)}`);
+  }
+
+  const json = (await res.json()) as {
+    choices?: Array<{ message?: { content?: string } }>;
+    usage?: { total_tokens?: number };
+  };
+
+  const content = json.choices?.[0]?.message?.content?.trim();
+  if (!content) {
+    throw new Error("AI provider returned an empty response.");
+  }
+
+  return { content, tokensUsed: json.usage?.total_tokens ?? 0 };
 }
 
 export async function generateStructuredWithGemini<T extends z.ZodTypeAny>(params: {
@@ -49,12 +89,7 @@ export async function generateStructuredWithGemini<T extends z.ZodTypeAny>(param
       model: config.model,
       system: params.system,
       output: Output.object({ schema: params.schema }),
-      messages: [
-        {
-          role: "user",
-          content: contentParts,
-        },
-      ],
+      messages: [{ role: "user", content: contentParts }],
     });
 
     const tokens =
@@ -67,9 +102,46 @@ export async function generateStructuredWithGemini<T extends z.ZodTypeAny>(param
     };
   }
 
+  if (config.mode === "openai_compatible") {
+    const userContent: Array<Record<string, unknown>> = [
+      {
+        type: "text",
+        text: `${params.prompt}\n\nRespond ONLY with valid JSON matching the requested schema.`,
+      },
+    ];
+
+    if (params.image) {
+      userContent.push({
+        type: "image_url",
+        image_url: {
+          url: `data:${params.image.mimeType};base64,${params.image.buffer.toString("base64")}`,
+        },
+      });
+    }
+
+    const { content, tokensUsed } = await callOpenAiCompatible({
+      config,
+      messages: [
+        { role: "system", content: params.system },
+        { role: "user", content: userContent },
+      ],
+      temperature: 0.2,
+      jsonMode: true,
+      timeoutMs: 25000,
+    });
+
+    return {
+      data: params.schema.parse(extractJsonBlock(content)),
+      modelUsed: config.model,
+      tokensUsed,
+    };
+  }
+
   // Direct Google Gemini REST v1beta API
   const parts: Array<Record<string, unknown>> = [
-    { text: `${params.system}\n\n${params.prompt}\n\nRespond ONLY with valid JSON matching the requested schema.` },
+    {
+      text: `${params.system}\n\n${params.prompt}\n\nRespond ONLY with valid JSON matching the requested schema.`,
+    },
   ];
 
   if (params.image) {
@@ -113,9 +185,8 @@ export async function generateStructuredWithGemini<T extends z.ZodTypeAny>(param
     throw new Error("Gemini returned an empty response.");
   }
 
-  const parsed = params.schema.parse(extractJsonBlock(rawText));
   return {
-    data: parsed,
+    data: params.schema.parse(extractJsonBlock(rawText)),
     modelUsed: config.model,
     tokensUsed: json.usageMetadata?.totalTokenCount ?? 0,
   };
@@ -141,6 +212,25 @@ export async function generateChatTextWithGemini(params: {
       modelUsed: config.model,
       tokensUsed:
         (result.usage?.inputTokens ?? 0) + (result.usage?.outputTokens ?? 0),
+    };
+  }
+
+  if (config.mode === "openai_compatible") {
+    const { content, tokensUsed } = await callOpenAiCompatible({
+      config,
+      messages: [
+        { role: "system", content: params.system },
+        ...params.messages,
+      ],
+      temperature: 0.35,
+      jsonMode: false,
+      timeoutMs: 20000,
+    });
+
+    return {
+      text: content,
+      modelUsed: config.model,
+      tokensUsed,
     };
   }
 

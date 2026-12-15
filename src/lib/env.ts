@@ -40,9 +40,10 @@ export function getAuthSecret(): string {
 }
 
 export interface AiProviderConfig {
-  mode: "gemini_direct" | "ai_gateway" | null;
+  mode: "gemini_direct" | "ai_gateway" | "openai_compatible" | null;
   apiKey: string | null;
   model: string;
+  baseUrl?: string;
 }
 
 export function getAiProviderConfig(): AiProviderConfig {
@@ -62,6 +63,24 @@ export function getAiProviderConfig(): AiProviderConfig {
       mode: "ai_gateway",
       apiKey: gatewayKey,
       model: process.env.AI_GATEWAY_MODEL?.trim() || "google/gemini-2.5-flash",
+    };
+  }
+
+  const openaiCompatibleKey =
+    process.env.OPENAI_API_KEY?.trim() || process.env.AI_API_KEY?.trim();
+  if (
+    openaiCompatibleKey &&
+    !openaiCompatibleKey.startsWith("your-") &&
+    !openaiCompatibleKey.startsWith("replace-")
+  ) {
+    return {
+      mode: "openai_compatible",
+      apiKey: openaiCompatibleKey,
+      model: process.env.OPENAI_MODEL?.trim() || "gpt-4o-mini",
+      baseUrl: (process.env.OPENAI_BASE_URL?.trim() || "https://api.openai.com/v1").replace(
+        /\/+$/,
+        ""
+      ),
     };
   }
 
