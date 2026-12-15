@@ -131,16 +131,19 @@ export async function POST(request: Request) {
         extraction,
       });
     } catch (err) {
-      if (err instanceof AiUnconfiguredError) {
-        return NextResponse.json({
-          ok: true,
-          screenshotPath,
-          aiConfigured: false,
-          extraction: null,
-          message: err.message,
-        });
-      }
-      throw err;
+      const msg =
+        err instanceof AiUnconfiguredError
+          ? err.message
+          : err instanceof Error
+            ? `Screenshot uploaded, but automatic AI extraction could not run: ${err.message}`
+            : "Screenshot uploaded, but automatic AI extraction is unavailable.";
+      return NextResponse.json({
+        ok: true,
+        screenshotPath,
+        aiConfigured: false,
+        extraction: null,
+        message: msg,
+      });
     }
   } catch (err) {
     return NextResponse.json(

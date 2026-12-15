@@ -11,6 +11,28 @@ export class AiUnconfiguredError extends Error {
   }
 }
 
+function formatProviderError(provider: string, status: number, rawBody: string): Error {
+  try {
+    const parsed = JSON.parse(rawBody) as {
+      error?: { message?: string } | string;
+      message?: string;
+    };
+    const msg =
+      typeof parsed.error === "object" && parsed.error?.message
+        ? parsed.error.message
+        : typeof parsed.error === "string"
+          ? parsed.error
+          : parsed.message;
+    if (msg) {
+      return new Error(`${provider} (${status}): ${msg}`);
+    }
+  } catch {
+    // Non-JSON error body
+  }
+  const compact = rawBody.replace(/\s+/g, " ").trim().slice(0, 180);
+  return new Error(`${provider} (${status}): ${compact || "Request failed."}`);
+}
+
 function extractJsonBlock(text: string): unknown {
   const cleaned = text
     .trim()
@@ -44,7 +66,7 @@ async function callOpenAiCompatible(params: {
 
   if (!res.ok) {
     const errText = await res.text();
-    throw new Error(`AI provider error (${res.status}): ${errText.slice(0, 220)}`);
+    throw formatProviderError("AI provider error", res.status, errText);
   }
 
   const json = (await res.json()) as {
@@ -172,7 +194,7 @@ export async function generateStructuredWithGemini<T extends z.ZodTypeAny>(param
 
   if (!res.ok) {
     const errText = await res.text();
-    throw new Error(`Gemini API error (${res.status}): ${errText.slice(0, 220)}`);
+    throw formatProviderError("Gemini API error", res.status, errText);
   }
 
   const json = (await res.json()) as {
@@ -256,7 +278,7 @@ export async function generateChatTextWithGemini(params: {
 
   if (!res.ok) {
     const errText = await res.text();
-    throw new Error(`Gemini API error (${res.status}): ${errText.slice(0, 220)}`);
+    throw formatProviderError("Gemini API error", res.status, errText);
   }
 
   const json = (await res.json()) as {
