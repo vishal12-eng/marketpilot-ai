@@ -31,6 +31,18 @@ export function getSiteUrl(): string {
   return "http://localhost:3000";
 }
 
+export function getRequestOrigin(request: Request): string {
+  const url = new URL(request.url);
+  const forwardedHost = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim();
+  const host = forwardedHost || request.headers.get("host")?.split(",")[0]?.trim();
+  const forwardedProto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
+  const proto = forwardedProto || url.protocol.replace(":", "") || "http";
+  if (host) {
+    return `${proto}://${host}`;
+  }
+  return url.origin;
+}
+
 export function getAuthSecret(): string {
   return (
     process.env.AUTH_SECRET ||
@@ -94,6 +106,21 @@ export function getAiProviderConfig(): AiProviderConfig {
 export function isStripeConfigured(): boolean {
   const key = process.env.STRIPE_SECRET_KEY?.trim();
   return Boolean(key && (key.startsWith("sk_test_") || key.startsWith("sk_live_")));
+}
+
+export function isDirectGoogleOAuthConfigured(): boolean {
+  const id = process.env.GOOGLE_CLIENT_ID?.trim();
+  const secret = process.env.GOOGLE_CLIENT_SECRET?.trim();
+  return Boolean(
+    id &&
+      secret &&
+      !id.startsWith("your-") &&
+      !secret.startsWith("your-")
+  );
+}
+
+export function isGoogleOAuthConfigured(): boolean {
+  return isSupabaseConfigured() || isDirectGoogleOAuthConfigured();
 }
 
 export function getPlanLimits(plan: "free" | "pro" | "premium") {

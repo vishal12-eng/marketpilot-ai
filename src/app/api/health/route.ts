@@ -1,5 +1,10 @@
 import { NextResponse } from "next/server";
-import { getAiProviderConfig, isStripeConfigured, isSupabaseConfigured } from "@/lib/env";
+import {
+  getAiProviderConfig,
+  isGoogleOAuthConfigured,
+  isStripeConfigured,
+  isSupabaseConfigured,
+} from "@/lib/env";
 import { getLocalDb } from "@/lib/db/local-db";
 
 export async function GET() {
@@ -26,7 +31,7 @@ export async function GET() {
       aiConfigured: Boolean(ai.mode),
       aiMode: ai.mode,
       stripeConfigured: isStripeConfigured(),
-      googleOAuthConfigured: isSupabaseConfigured(),
+      googleOAuthConfigured: isGoogleOAuthConfigured(),
     },
   });
 }

@@ -1,4 +1,4 @@
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { isSupabaseConfigured } from "@/lib/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import {
@@ -6,6 +6,7 @@ import {
   queryOne,
   verifySessionToken,
 } from "@/lib/db/local-db";
+import { ensureLocalUserFromSession } from "@/lib/db/auth-repo";
 import type { AuthUser, ExperienceLevel, PlanTier, UserRole } from "@/types/domain";
 
 export const SESSION_COOKIE_NAME = "mp_session";
@@ -144,17 +145,33 @@ export async function getCurrentUser(): Promise<AuthUser | null> {
   const payload = verifySessionToken(token);
   if (!payload) return null;
 
-  const user = await getUserById(payload.userId);
+  let user = await getUserById(payload.userId);
+  if (!user && (process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME)) {
+    await ensureLocalUserFromSession({
+      userId: payload.userId,
+      email: payload.email,
+      role: payload.role,
+      fullName: payload.fullName,
+      onboardingCompleted: payload.onboardingCompleted,
+    });
+    user = await getUserById(payload.userId);
+  }
   if (!user || user.isSuspended) return null;
   return user;
 }
 
 export async function setSessionCookie(token: string) {
   const cookieStore = await cookies();
+  const hdrs = await headers();
+  const proto = hdrs.get("x-forwarded-proto") || "";
+  const host = hdrs.get("host") || "";
+  const isLocalHost = host.startsWith("localhost") || host.startsWith("127.0.0.1");
+  const secure = proto === "https" || (!isLocalHost && process.env.NODE_ENV === "production");
+
   cookieStore.set(SESSION_COOKIE_NAME, token, {
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+    secure,
     path: "/",
     maxAge: 60 * 60 * 24 * 7,
   });

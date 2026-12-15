@@ -46,11 +46,18 @@ test.describe("MarketPilot AI E2E Verification", () => {
   }) => {
     const uniqueEmail = `analyst_${Date.now()}@marketpilot.test`;
 
-    // 1. Signup
+    // 1. Signup + Credentials UX (password toggle, strength meter, Google OAuth feedback)
     await page.goto("/signup");
+    await page.getByRole("link", { name: /Continue with Google/i }).click();
+    await expect(page.getByText(/Google sign-in is not configured/i)).toBeVisible();
+
     await page.getByLabel(/Full name/i).fill("Jordan Vance");
     await page.getByLabel(/Email address/i).fill(uniqueEmail);
-    await page.getByLabel(/Password/i).fill("StrongPass!2026");
+    const pwInput = page.locator('input[name="password"]');
+    await pwInput.fill("StrongPass!2026");
+    await expect(page.getByText("Strong")).toBeVisible();
+    await page.getByRole("button", { name: "Show password" }).first().click();
+    await expect(pwInput).toHaveAttribute("type", "text");
     await page.getByRole("button", { name: /Create Account/i }).click();
 
     await page.waitForURL(/\/onboarding/);
@@ -65,6 +72,17 @@ test.describe("MarketPilot AI E2E Verification", () => {
     await expect(
       page.getByRole("heading", { name: /Welcome back, Jordan Vance/i })
     ).toBeVisible();
+
+    // 2b. Logout and Login with created credentials
+    await page.getByRole("button", { name: /Log out/i }).click();
+    await page.waitForURL(/\/$/);
+    await page.goto("/login");
+    await page.getByRole("link", { name: /Continue with Google/i }).click();
+    await expect(page.getByText(/Google sign-in is not configured/i)).toBeVisible();
+    await page.getByLabel(/Email address/i).fill(uniqueEmail);
+    await page.locator('input[name="password"]').fill("StrongPass!2026");
+    await page.getByRole("button", { name: /^Log in$/i }).click();
+    await page.waitForURL(/\/dashboard$/);
 
     // 3. Protected Admin guard redirects regular user
     await page.goto("/admin");
@@ -105,8 +123,8 @@ test.describe("MarketPilot AI E2E Verification", () => {
   }) => {
     await page.goto("/login");
     await page.getByLabel(/Email address/i).fill("admin@marketpilot.ai");
-    await page.getByLabel(/Password/i).fill("MarketPilotAdmin!2026");
-    await page.getByRole("button", { name: /Log in/i }).click();
+    await page.locator('input[name="password"]').fill("MarketPilotAdmin!2026");
+    await page.getByRole("button", { name: /^Log in$/i }).click();
 
     await page.waitForURL(/\/dashboard/);
     await page.goto("/admin");

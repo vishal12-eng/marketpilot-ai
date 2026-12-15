@@ -551,6 +551,12 @@ export function AnalyzerWorkspace({
           </div>
         </div>
 
+        {error && (
+          <div className="rounded-xl border border-[#C75C55]/30 bg-[#C75C55]/10 px-4 py-3 text-sm text-[#C75C55]">
+            {error}
+          </div>
+        )}
+
         <div className="flex flex-wrap items-center gap-3">
           <button
             type="submit"

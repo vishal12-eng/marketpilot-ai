@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
-import { getCurrentUser } from "@/lib/auth/session";
+import { getCurrentUser, setSessionCookie } from "@/lib/auth/session";
 import { logAuditEvent, saveOnboarding } from "@/lib/db/auth-repo";
+import { signSessionToken } from "@/lib/db/local-db";
+import { isSupabaseConfigured } from "@/lib/env";
 import { onboardingSchema } from "@/lib/validation/schemas";
 
 export async function POST(request: Request) {
@@ -20,6 +22,16 @@ export async function POST(request: Request) {
     }
 
     const updated = await saveOnboarding(user.id, parsed.data);
+    if (!isSupabaseConfigured()) {
+      const refreshedToken = signSessionToken({
+        userId: updated.id,
+        email: updated.email,
+        role: updated.role,
+        fullName: updated.fullName,
+        onboardingCompleted: true,
+      });
+      await setSessionCookie(refreshedToken);
+    }
     await logAuditEvent({
       userId: user.id,
       action: "profile.onboarding_completed",

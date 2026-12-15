@@ -47,6 +47,8 @@ export interface SessionPayload {
   userId: string;
   email: string;
   role: "user" | "admin";
+  fullName?: string;
+  onboardingCompleted?: boolean;
   exp: number;
 }
 

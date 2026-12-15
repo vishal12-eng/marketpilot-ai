@@ -169,6 +169,7 @@ export async function createLocalAccount(params: {
     userId: user.id,
     email: user.email,
     role: user.role,
+    fullName: user.fullName,
   });
 
   return { user, sessionToken, verificationToken };
@@ -214,9 +215,129 @@ export async function authenticateLocalAccount(params: {
     userId: user.id,
     email: user.email,
     role: user.role,
+    fullName: user.fullName,
   });
 
   return { user, sessionToken };
+}
+
+export async function upsertGoogleLocalAccount(params: {
+  email: string;
+  fullName: string;
+  avatarUrl?: string | null;
+}): Promise<{ user: AuthUser; sessionToken: string; isNewUser: boolean }> {
+  const db = await getLocalDb();
+  const normalizedEmail = params.email.trim().toLowerCase();
+  const now = new Date().toISOString();
+
+  const existing = queryOne<{ id: string; is_suspended: number }>(
+    db,
+    "SELECT id, is_suspended FROM users WHERE email = ?",
+    [normalizedEmail]
+  );
+
+  if (existing?.is_suspended) {
+    throw new Error("This account has been suspended.");
+  }
+
+  let userId = existing?.id;
+  const isNewUser = !existing;
+
+  if (!userId) {
+    userId = crypto.randomUUID();
+    db.run(
+      `INSERT INTO users (id, email, password_hash, email_verified, role, is_suspended, last_login_at, created_at, updated_at)
+       VALUES (?, ?, NULL, 1, 'user', 0, ?, ?, ?)`,
+      [userId, normalizedEmail, now, now, now]
+    );
+    db.run(
+      `INSERT INTO profiles (id, full_name, country, experience_level, preferred_platforms, interests, research_preferences, onboarding_completed, avatar_url, created_at, updated_at)
+       VALUES (?, ?, '', 'Beginner', '[]', '[]', '{}', 0, ?, ?, ?)`,
+      [userId, params.fullName.trim() || normalizedEmail.split("@")[0], params.avatarUrl ?? null, now, now]
+    );
+    db.run(
+      `INSERT INTO subscriptions (id, user_id, plan, status, created_at, updated_at)
+       VALUES (?, ?, 'free', 'active', ?, ?)`,
+      [crypto.randomUUID(), userId, now, now]
+    );
+    db.run(
+      `INSERT INTO paper_portfolios (id, user_id, starting_balance, cash_balance, realized_pnl, created_at, updated_at)
+       VALUES (?, ?, 10000.0, 10000.0, 0.0, ?, ?)`,
+      [crypto.randomUUID(), userId, now, now]
+    );
+    persistDb(db);
+  } else {
+    execAndPersist(
+      db,
+      "UPDATE users SET email_verified = 1, last_login_at = ?, updated_at = ? WHERE id = ?",
+      [now, now, userId]
+    );
+  }
+
+  const user = await getUserById(userId);
+  if (!user) throw new Error("Failed to hydrate Google user.");
+
+  const sessionToken = signSessionToken({
+    userId: user.id,
+    email: user.email,
+    role: user.role,
+    fullName: user.fullName,
+  });
+
+  return { user, sessionToken, isNewUser };
+}
+
+export async function ensureLocalUserFromSession(payload: {
+  userId: string;
+  email: string;
+  role: "user" | "admin";
+  fullName?: string;
+  onboardingCompleted?: boolean;
+}): Promise<void> {
+  const db = await getLocalDb();
+  const existing = queryOne<{ id: string }>(
+    db,
+    "SELECT id FROM users WHERE id = ?",
+    [payload.userId]
+  );
+  if (existing) return;
+
+  const now = new Date().toISOString();
+  const email = payload.email.trim().toLowerCase();
+  const byEmail = queryOne<{ id: string }>(
+    db,
+    "SELECT id FROM users WHERE email = ?",
+    [email]
+  );
+  if (byEmail) return;
+
+  db.run(
+    `INSERT INTO users (id, email, password_hash, email_verified, role, is_suspended, last_login_at, created_at, updated_at)
+     VALUES (?, ?, NULL, 0, ?, 0, ?, ?, ?)`,
+    [payload.userId, email, payload.role, now, now, now]
+  );
+  db.run(
+    `INSERT OR IGNORE INTO profiles (id, full_name, country, experience_level, preferred_platforms, interests, research_preferences, onboarding_completed, created_at, updated_at)
+     VALUES (?, ?, '', 'Beginner', '[]', '[]', '{}', ?, ?, ?)`,
+    [
+      payload.userId,
+      payload.fullName || email.split("@")[0],
+      payload.onboardingCompleted ? 1 : 0,
+      now,
+      now,
+    ]
+  );
+  db.run(
+    `INSERT OR IGNORE INTO subscriptions (id, user_id, plan, status, created_at, updated_at)
+     VALUES (?, ?, 'free', 'active', ?, ?)`,
+    [crypto.randomUUID(), payload.userId, now, now]
+  );
+  db.run(
+    `INSERT OR IGNORE INTO paper_portfolios (id, user_id, starting_balance, cash_balance, realized_pnl, created_at, updated_at)
+     VALUES (?, ?, 10000.0, 10000.0, 0.0, ?, ?)`,
+    [crypto.randomUUID(), payload.userId, now, now]
+  );
+  persistDb(db);
 }
 
 export async function createAuthTokenForEmail(
